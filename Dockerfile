@@ -13,3 +13,7 @@ COPY patch_tz.py /tmp/patch_tz.py
 RUN python /tmp/patch_tz.py \
     && find "$(python -c 'import mem0,os;print(os.path.dirname(mem0.__file__))')" -name '*.pyc' -delete \
     && rm /tmp/patch_tz.py
+COPY patch_openmemory.py /tmp/patch_openmemory.py
+# Fails the build if the base image no longer has the expected code.
+RUN python /tmp/patch_openmemory.py \
+    && rm /tmp/patch_openmemory.py
