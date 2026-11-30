@@ -1,4 +1,4 @@
-"""Make mem0's memory timestamps use a configurable time zone instead of US/Pacific.
+"""Make mem0's memory timestamps use a configurable time zone.
 
 mem0ai 0.1.x (the version bundled in the mem0/openmemory-mcp image) stamps
 created_at / updated_at with ``datetime.now(pytz.timezone("US/Pacific"))``.
@@ -38,7 +38,10 @@ def _mem0_configured_tz():  # added by openmemory-tz
 
 
 def patch(package_dir: Path) -> int:
-    """Patch every target file under package_dir. Returns the number of calls replaced."""
+    """Patch each target file under package_dir.
+
+    Returns the number of calls replaced.
+    """
     replaced = 0
     for relative in TARGETS:
         path = package_dir / relative
@@ -48,7 +51,8 @@ def patch(package_dir: Path) -> int:
         count = source.count(HARDCODED)
         if count == 0 or "_mem0_configured_tz" in source:
             continue
-        path.write_text(source.replace(HARDCODED, REPLACEMENT) + HELPER, encoding="utf-8")
+        patched = source.replace(HARDCODED, REPLACEMENT) + HELPER
+        path.write_text(patched, encoding="utf-8")
         replaced += count
     return replaced
 
@@ -70,12 +74,18 @@ def main(argv: list[str]) -> int:
         package_dir = Path(mem0.__file__).parent
     replaced = patch(package_dir)
     left = remaining(package_dir)
-    print(f"openmemory-tz: replaced {replaced} US/Pacific call(s) in {package_dir}")
+    summary = f"openmemory-tz: replaced {replaced} US/Pacific call(s) in"
+    print(summary, package_dir)
     if left:
-        print("openmemory-tz: still hardcoded in: " + ", ".join(left), file=sys.stderr)
+        names = ", ".join(left)
+        print(f"openmemory-tz: still hardcoded in: {names}", file=sys.stderr)
         return 1
     if replaced == 0:
-        print("openmemory-tz: nothing to patch (already patched or upstream changed)", file=sys.stderr)
+        print(
+            "openmemory-tz: nothing to patch "
+            "(already patched or upstream changed)",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
